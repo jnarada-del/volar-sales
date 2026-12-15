@@ -18,3 +18,7 @@ Cloudflare Pages 프로젝트 `volar-mall` (계정 978977ebf6c9161d2a827bbfaa12d
 4. git add brand/ → commit → push origin main (force 금지). 커밋 해시를 기억.
 5. Chrome에서 https://dash.cloudflare.com/978977ebf6c9161d2a827bbfaa12d9dc/pages/view/volar-mall/deployments/new 를 열고, `tools/deploy_inject.js`의 내용을 그 탭에서 실행(맨 위 SHA를 4번 커밋 해시로 바꿔서). 화면에 "All files were successfully uploaded" 확인 → Production 선택된 상태로 "Save and deploy" 클릭 → "Success!" 확인.
 6. 1~2분 뒤 https://brand.volar.co.kr/sitemap.xml 과 새 글 주소가 열리는지 확인.
+
+## 유입 측정 (2026-12-15~)
+- 방문 수: Cloudflare Web Analytics 사이트 `brand.volar.co.kr` (대시보드 → Analytics → Web analytics). 비콘은 빌드가 모든 배포 페이지에 자동으로 넣는다(`CF_BEACON`).
+- 자사몰로 넘어간 방문: 빌드가 volar.co.kr 링크에 `utm_source=brand.volar.co.kr&utm_medium=referral&utm_campaign=<home|journal_list|journal_<slug>>`를 자동으로 붙인다. 원본 `index.html`은 건드리지 않고 `deploy/`에만 붙는다.
