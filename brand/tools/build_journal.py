@@ -14,6 +14,9 @@ DEPLOY = os.path.join(ROOT, "deploy")
 HOME = os.path.join(ROOT, "index.html")
 BASE = "https://brand.volar.co.kr"
 STORE = "https://volar.co.kr"
+# Cloudflare Web Analytics (cookie-free page-view counter for brand.volar.co.kr)
+CF_BEACON = ('<!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" '
+             'data-cf-beacon=\'{"token": "df4f3ad157c0425da9e23f3f669251b9"}\'></script><!-- End Cloudflare Web Analytics -->')
 
 # ---------- parsing ----------
 def parse(path):
@@ -88,6 +91,11 @@ def faqs(md):
 # ---------- store link tracking (UTM) ----------
 STORE_HREF = re.compile(r'(href|action)="(https?://(?:www\.)?volar\.co\.kr[^"]*)"')
 
+def add_beacon(page):
+    if "cloudflareinsights.com/beacon" in page:
+        return page
+    return page.replace("</body>", CF_BEACON + "\n</body>", 1)
+
 def add_utm(page, campaign):
     """Tag every link to the store with UTM so store analytics can tell which brand page sent the visit."""
     q = f"utm_source=brand.volar.co.kr&amp;utm_medium=referral&amp;utm_campaign={campaign}"
@@ -98,7 +106,7 @@ def add_utm(page, campaign):
         base, frag = (url.split("#", 1) + [""])[:2]
         base += ("&amp;" if "?" in base else ("?" if base.rstrip("/").count("/") > 2 else "/?")) + q
         return f'{attr}="{base}{"#" + frag if frag else ""}"'
-    page = STORE_HREF.sub(tag, page)
+    page = add_beacon(STORE_HREF.sub(tag, page))
     # store search form (GET): carry the same tags as hidden fields
     hidden = (f'<input type="hidden" name="utm_source" value="brand.volar.co.kr"><input type="hidden" name="utm_medium" value="referral">'
               f'<input type="hidden" name="utm_campaign" value="{campaign}">')
