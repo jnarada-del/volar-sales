@@ -85,6 +85,27 @@ def faqs(md):
     pairs = re.findall(r"### (.+?)\n+(.+?)(?=\n### |\Z)", m.group(1), re.S)
     return [(q.strip(), re.sub(r"\s+", " ", a.strip())) for q, a in pairs]
 
+# ---------- store link tracking (UTM) ----------
+STORE_HREF = re.compile(r'(href|action)="(https?://(?:www\.)?volar\.co\.kr[^"]*)"')
+
+def add_utm(page, campaign):
+    """Tag every link to the store with UTM so store analytics can tell which brand page sent the visit."""
+    q = f"utm_source=brand.volar.co.kr&amp;utm_medium=referral&amp;utm_campaign={campaign}"
+    def tag(m):
+        attr, url = m.group(1), m.group(2)
+        if attr == "action" or "utm_" in url:
+            return m.group(0)
+        base, frag = (url.split("#", 1) + [""])[:2]
+        base += ("&amp;" if "?" in base else ("?" if base.rstrip("/").count("/") > 2 else "/?")) + q
+        return f'{attr}="{base}{"#" + frag if frag else ""}"'
+    page = STORE_HREF.sub(tag, page)
+    # store search form (GET): carry the same tags as hidden fields
+    hidden = (f'<input type="hidden" name="utm_source" value="brand.volar.co.kr"><input type="hidden" name="utm_medium" value="referral">'
+              f'<input type="hidden" name="utm_campaign" value="{campaign}">')
+    page = re.sub(r'(<form[^>]*action="https?://(?:www\.)?volar\.co\.kr[^"]*"[^>]*>)(?!<input type="hidden" name="utm_source")',
+                  lambda m: m.group(1) + hidden, page)
+    return page
+
 def kdate(d):
     y, mo, da = d.split("-")
     return f"{y}년 {int(mo)}월 {int(da)}일"
@@ -268,9 +289,9 @@ def main():
     for a in arts:
         d = os.path.join(jdir, a["slug"]); os.makedirs(d, exist_ok=True)
         others = [o for o in arts if o["slug"] != a["slug"]]
-        open(os.path.join(d, "index.html"), "w", encoding="utf-8").write(article_page(a, others))
+        open(os.path.join(d, "index.html"), "w", encoding="utf-8").write(add_utm(article_page(a, others), "journal_" + a["slug"].replace("-", "_")))
     os.makedirs(jdir, exist_ok=True)
-    open(os.path.join(jdir, "index.html"), "w", encoding="utf-8").write(index_page(arts))
+    open(os.path.join(jdir, "index.html"), "w", encoding="utf-8").write(add_utm(index_page(arts), "journal_list"))
 
     # homepage: latest 3 cards + journal link
     h = open(HOME, encoding="utf-8").read()
@@ -287,7 +308,7 @@ def main():
                   "sameAs": [STORE, "https://blog.naver.com/jnaraa", "https://www.youtube.com/@volar_official", "https://www.instagram.com/volar_official_/", "https://pf.kakao.com/_cgxifb"], "contactPoint": {"@type": "ContactPoint", "telephone": "+82-10-5139-1177", "contactType": "customer service", "areaServed": "KR", "availableLanguage": "ko"}})
         h = h.replace("</head>", "<!--ORG-LD-->" + org + "\n</head>", 1)
     open(HOME, "w", encoding="utf-8").write(h)
-    shutil.copy(HOME, os.path.join(DEPLOY, "index.html"))
+    open(os.path.join(DEPLOY, "index.html"), "w", encoding="utf-8").write(add_utm(h, "home"))
     for f in os.listdir(os.path.join(ROOT, "assets", "photos")):
         if f.startswith("journal-"):
             shutil.copy(os.path.join(ROOT, "assets", "photos", f), os.path.join(DEPLOY, "assets", "photos", f))
